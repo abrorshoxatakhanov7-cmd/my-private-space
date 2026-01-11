@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Private Space - My Love</title>
+    <style>
+        :root {
+            --primary: #ff4d94;
+            --glass: rgba(255, 255, 255, 0.1);
+            --bg-color: linear-gradient(-45deg, #0f0c29, #302b63, #24243e);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+
+        body {
+            background: var(--bg-color);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            overflow: hidden;
+            transition: background 2s ease;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        #weather-canvas {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        #love-text {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 4rem;
+            font-weight: bold;
+            color: #ff4d94;
+            text-shadow: 0 0 20px #ff4d94, 0 0 40px #ff1a75;
+            z-index: 5;
+            display: none;
+            text-align: center;
+            pointer-events: none;
+            animation: heartBeat 1.5s infinite;
+        }
+
+        @keyframes heartBeat {
+            0% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.1); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+
+        .sunset-mode { background: linear-gradient(to bottom, #440e0e, #ff7e5f, #feb47b) !important; }
+        .midnight-mode { background: linear-gradient(to bottom, #000000, #0a0a20, #1a1a3a) !important; }
+
+        .chat-container {
+            width: 420px;
+            height: 750px;
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border-radius: 30px;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+            z-index: 10;
+            position: relative;
+            transition: opacity 0.5s ease;
+        }
+
+        .chat-header { padding: 20px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.1); position: relative; }
+        .delete-all-btn { position: absolute; right: 20px; top: 25px; background: none; border: none; cursor: pointer; font-size: 18px; opacity: 0.6; transition: 0.3s; }
+        .delete-all-btn:hover { opacity: 1; transform: scale(1.2); }
+
+        .chat-messages { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; }
+        .message { max-width: 80%; padding: 12px 18px; border-radius: 20px; position: relative; cursor: pointer; word-wrap: break-word; animation: fadeIn 0.3s ease; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .message.sent { align-self: flex-end; background: linear-gradient(135deg, #ff4d94, #ff758c); border-bottom-right-radius: 5px; }
+        .sender-name { font-size: 10px; opacity: 0.7; display: block; margin-bottom: 4px; }
+
+        .context-menu { position: fixed; background: #fff; color: #333; border-radius: 12px; padding: 8px 0; display: none; z-index: 2000; box-shadow: 0 10px 30px rgba(0,0,0,0.2); min-width: 120px; }
+        .menu-item { padding: 10px 20px; cursor: pointer; font-size: 14px; }
+        .menu-item:hover { background: #f5f5f5; }
+        .menu-item.del { color: #ff4d4d; }
+
+        #replyBox { display: none; padding: 10px 20px; background: rgba(255,255,255,0.05); border-top: 1px solid rgba(255,255,255,0.1); font-size: 12px; justify-content: space-between; align-items: center; }
+        .sticker-panel { padding: 10px; display: flex; gap: 15px; justify-content: center; }
+        .sticker { font-size: 28px; cursor: pointer; transition: 0.2s; }
+        .sticker:hover { transform: scale(1.3); }
+
+        .chat-input-area { padding: 15px 20px 25px; display: flex; gap: 10px; }
+        input { flex: 1; padding: 12px 20px; border-radius: 25px; border: none; background: rgba(255,255,255,0.1); color: white; outline: none; }
+        .send-btn { background: var(--primary); border: none; width: 45px; height: 45px; border-radius: 50%; color: white; cursor: pointer; }
+
+        #nameModal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); display: flex; justify-content: center; align-items: center; z-index: 3000; backdrop-filter: blur(10px); }
+    </style>
+</head>
+<body>
+
+<canvas id="weather-canvas"></canvas>
+<div id="love-text">I Love You ❤️</div>
+
+<div id="nameModal">
+    <div style="background: var(--glass); padding: 40px; border-radius: 25px; text-align: center; border: 1px solid rgba(255,255,255,0.2); width: 300px;">
+        <h2 style="margin-bottom: 20px;">Xush kelibsiz ❤️</h2>
+        <input type="text" id="userNameInput" placeholder="Ismingiz..." style="width: 100%; margin-bottom: 20px; padding: 10px; border-radius: 10px;">
+        <button onclick="startChat()" style="width: 100%; padding: 12px; background: var(--primary); border: none; border-radius: 10px; color: white; cursor: pointer;">Kirish</button>
+    </div>
+</div>
+
+<div id="msgMenu" class="context-menu">
+    <div class="menu-item" onclick="handleReply()">Reply</div>
+    <div class="menu-item del" onclick="handleDelete()">Delete</div>
+</div>
+
+<div class="chat-container">
+    <div class="chat-header">
+        <button class="delete-all-btn" onclick="deleteAllChat()">🗑️</button>
+        <h3>✨ Private Chat</h3>
+        <small id="statusText">Sevgilingiz bilan maxfiy suhbat</small>
+    </div>
+
+    <div class="chat-messages" id="chatBox"></div>
+
+    <div id="replyBox">
+        <span id="replyPreviewText"></span>
+        <span style="cursor: pointer;" onclick="cancelReply()">✕</span>
+    </div>
+
+    <div class="sticker-panel">
+        <span class="sticker" onclick="sendSticker('🪐')">🪐</span>
+        <span class="sticker" onclick="sendSticker('🦋')">🦋</span>
+        <span class="sticker" onclick="sendSticker('💖')">💖</span>
+        <span class="sticker" onclick="sendSticker('🧸')">🧸</span>
+        <span class="sticker" onclick="sendSticker('🌙')">🌙</span>
+    </div>
+
+    <div class="chat-input-area">
+        <input type="text" id="msgInput" placeholder="Xabar yozing...">
+        <button class="send-btn" onclick="sendMsg()">➔</button>
+    </div>
+</div>
+
+<script>
+    let currentUserName = "User";
+    let selectedMsg = null;
+    let replyTarget = null;
+    
+    const canvas = document.getElementById('weather-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    let stars = [];
+    let fireworks = [];
+    let animationId = null;
+    let weatherType = 'clear';
+
+    function startChat() {
+        const name = document.getElementById('userNameInput').value;
+        if (name.trim()) {
+            currentUserName = name;
+            document.getElementById('nameModal').style.display = 'none';
+        }
+    }
+
+    window.addEventListener('resize', () => {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        if (weatherType === 'stars') initStars();
+    });
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    class Star {
+        constructor() {
+            this.x = Math.random() * canvas.width;
+            this.y = Math.random() * canvas.height;
+            this.radius = Math.random() * 1.5 + 0.5;
+            this.alpha = Math.random();
+            this.velocity = Math.random() * 0.05 + 0.01;
+            this.direction = Math.random() > 0.5 ? 1 : -1;
+        }
+        update() {
+            this.alpha += this.velocity * this.direction;
+            if (this.alpha > 1 || this.alpha < 0) this.direction *= -1;
+        }
+        draw() {
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255, 255, 255, ${this.alpha})`;
+            ctx.fill();
+        }
+    }
+
+    function initStars() {
+        stars = [];
+        for (let i = 0; i < 200; i++) stars.push(new Star());
+    }
+
+    function drawMoon() {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(canvas.width - 100, 100, 40, 0, Math.PI * 2);
+        ctx.fillStyle = '#fdfdfd';
+        ctx.shadowColor = 'rgba(255,255,255,0.6)';
+        ctx.shadowBlur = 30;
+        ctx.fill();
+        ctx.restore();
+    }
+
+    class FireworkParticle {
+        constructor(x, y, color) {
+            this.x = x; this.y = y; this.color = color;
+            this.velocity = { x: (Math.random() - 0.5) * 8, y: (Math.random() - 0.5) * 8 };
+            this.alpha = 1; this.friction = 0.95;
+        }
+        draw() {
+            ctx.save(); ctx.globalAlpha = this.alpha;
+            ctx.beginPath(); ctx.arc(this.x, this.y, 2, 0, Math.PI * 2);
+            ctx.fillStyle = this.color; ctx.fill(); ctx.restore();
+        }
+        update() { this.velocity.x *= this.friction; this.velocity.y *= this.friction; this.x += this.velocity.x; this.y += this.velocity.y; this.alpha -= 0.01; }
+    }
+
+    class WeatherParticle {
+        constructor(type) { this.type = type; this.reset(); }
+        reset() {
+            this.x = Math.random() * canvas.width;
+            this.y = Math.random() * canvas.height - canvas.height;
+            this.speed = (this.type === 'rain') ? (Math.random() * 5 + 10) : (Math.random() * 1 + 1);
+            this.size = (this.type === 'rain') ? Math.random() * 2 + 1 : Math.random() * 3 + 2;
+            this.wind = Math.random() * 0.5 - 0.25;
+        }
+        update() { this.y += this.speed; this.x += this.wind; if (this.y > canvas.height) this.reset(); }
+        draw() {
+            ctx.beginPath();
+            if (this.type === 'rain') {
+                ctx.strokeStyle = 'rgba(174,194,224,0.5)'; ctx.lineWidth = 1;
+                ctx.moveTo(this.x, this.y); ctx.lineTo(this.x + this.wind, this.y + this.size * 10); ctx.stroke();
+            } else {
+                ctx.fillStyle = 'white'; ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill();
+            }
+        }
+    }
+
+    function initWeather(type) {
+        cancelAnimationFrame(animationId);
+        particles = []; stars = []; fireworks = [];
+        weatherType = type;
+        document.body.className = '';
+        document.getElementById('love-text').style.display = 'none';
+        
+        if (type === 'clear') return;
+        
+        if (type === 'stars') {
+            document.body.classList.add('midnight-mode');
+            initStars();
+        } else if (type === 'midnight') {
+            document.body.classList.add('midnight-mode');
+        } else if (type === 'firework') {
+            document.body.classList.add('midnight-mode');
+            document.getElementById('love-text').style.display = 'block';
+            setInterval(() => { if(weatherType==='firework') createFirework() }, 800);
+        } else if (type === 'rain' || type === 'snow') {
+            for (let i = 0; i < 150; i++) particles.push(new WeatherParticle(type));
+        } else if (type === 'sunset') {
+            document.body.classList.add('sunset-mode');
+        }
+        
+        animate();
+    }
+
+    function createFirework() {
+        const x = Math.random() * canvas.width;
+        const y = Math.random() * (canvas.height / 2);
+        const color = `hsl(${Math.random() * 360}, 100%, 50%)`;
+        for (let i = 0; i < 30; i++) fireworks.push(new FireworkParticle(x, y, color));
+    }
+
+    function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (weatherType === 'midnight') drawMoon();
+        
+        if (weatherType === 'stars') {
+            stars.forEach(s => { s.update(); s.draw(); });
+        }
+
+        if (weatherType === 'firework') {
+            fireworks.forEach((p, i) => { if (p.alpha <= 0) fireworks.splice(i, 1); else { p.update(); p.draw(); } });
+        }
+
+        if (weatherType === 'rain' || weatherType === 'snow') {
+            particles.forEach(p => { p.update(); p.draw(); });
+        }
+
+        animationId = requestAnimationFrame(animate);
+    }
+
+    function sendMsg() {
+        const input = document.getElementById('msgInput');
+        const text = input.value.trim().toLowerCase();
+        if (!text) return;
+
+        if (text === '/chat firework') {
+            const chatUI = document.querySelector('.chat-container');
+            chatUI.style.opacity = '0';
+            setTimeout(() => chatUI.style.display = 'none', 500);
+            initWeather('firework');
+            setTimeout(() => {
+                initWeather('clear');
+                chatUI.style.display = 'flex';
+                setTimeout(() => chatUI.style.opacity = '1', 50);
+            }, 10000);
+        } else if (text.startsWith('/chat weather')) {
+            const mode = text.split(' ')[2];
+            initWeather(mode);
+            document.getElementById('statusText').innerText = mode.charAt(0).toUpperCase() + mode.slice(1) + " mode active";
+        } else {
+            addMessage(input.value, 'sent');
+        }
+        input.value = "";
+        cancelReply();
+    }
+
+    function addMessage(text, type, isSticker = false) {
+        const chatBox = document.getElementById('chatBox');
+        const msgDiv = document.createElement('div');
+        msgDiv.className = `message ${type}`;
+        let replyHtml = replyTarget ? `<div class="reply-in-msg"><b>${replyTarget.user}:</b> ${replyTarget.text}</div>` : "";
+
+        if (isSticker) {
+            msgDiv.style.background = 'none';
+            msgDiv.style.fontSize = '45px';
+        }
+
+        msgDiv.innerHTML = `${replyHtml}<span class="sender-name">${currentUserName}</span><span class="msg-text">${text}</span><span class="heart-icon" style="position: absolute; top: -8px; right: -5px; display: none;">❤️</span>`;
+
+        msgDiv.addEventListener('dblclick', function() {
+            const heart = this.querySelector('.heart-icon');
+            heart.style.display = heart.style.display === 'block' ? 'none' : 'block';
+        });
+
+        msgDiv.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            selectedMsg = msgDiv;
+            const menu = document.getElementById('msgMenu');
+            menu.style.display = 'block'; menu.style.left = e.pageX + 'px'; menu.style.top = e.pageY + 'px';
+        });
+
+        chatBox.appendChild(msgDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    window.onclick = () => document.getElementById('msgMenu').style.display = 'none';
+    function handleDelete() { if (selectedMsg) selectedMsg.remove(); }
+    function handleReply() {
+        const text = selectedMsg.querySelector('.msg-text').innerText;
+        const user = selectedMsg.querySelector('.sender-name').innerText;
+        replyTarget = { text, user };
+        document.getElementById('replyBox').style.display = 'flex';
+        document.getElementById('replyPreviewText').innerText = `Javob: ${text.substring(0,20)}...`;
+        document.getElementById('msgInput').focus();
+    }
+    function cancelReply() { replyTarget = null; document.getElementById('replyBox').style.display = 'none'; }
+    function deleteAllChat() { if (confirm("Hammasini o'chirish?")) document.getElementById('chatBox').innerHTML = ""; }
+    function sendSticker(emoji) { addMessage(emoji, 'sent', true); }
+
+    document.getElementById('msgInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') sendMsg();
+    });
+</script>
+
+</body>
+</html>
